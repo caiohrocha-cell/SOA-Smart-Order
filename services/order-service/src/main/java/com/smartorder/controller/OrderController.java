@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -44,6 +45,24 @@ public class OrderController {
     @GetMapping("/produtos")
     public List<Product> listarProdutos() {
         return service.listarProdutos();
+    }
+
+    @PostMapping("/produtos")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Product criarProduto(@RequestBody ProdutoRequest request) {
+        return service.criarProduto(
+                request.nome(),
+                request.preco(),
+                request.quantidade()
+        );
+    }
+
+    @RequestMapping(value = "/produtos/{id}/estoque", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    public Product atualizarEstoque(
+            @PathVariable Long id,
+            @RequestBody EstoqueRequest request
+    ) {
+        return service.atualizarEstoque(id, request.quantidade());
     }
 
     @PostMapping("/pedidos")
@@ -94,4 +113,8 @@ public class OrderController {
     public record PedidoRequest(Long productId, Integer quantidade) {}
 
     public record StatusRequest(String status) {}
+
+    public record ProdutoRequest(String nome, BigDecimal preco, Integer quantidade) {}
+
+    public record EstoqueRequest(Integer quantidade) {}
 }

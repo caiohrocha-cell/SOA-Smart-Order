@@ -804,6 +804,128 @@
       cursor: not-allowed;
     }
 
+    /* ========== STOCK & PRODUCT MANAGEMENT ========== */
+    .manage-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 860px) {
+      .manage-grid {
+        grid-template-columns: 1fr 1.25fr;
+      }
+    }
+
+    .manage-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .manage-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .manage-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .manage-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .manage-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .manage-field input {
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+    }
+
+    .manage-field input:focus {
+      border-color: var(--text);
+    }
+
+    .stock-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .stock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+    }
+
+    .stock-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .stock-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .stock-price {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .stock-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .stock-input {
+      width: 78px;
+      height: 34px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      background: #fff;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-align: center;
+      outline: none;
+    }
+
+    .stock-input:focus {
+      border-color: var(--text);
+    }
+
     /* ========== SOA STATUS PANEL ========== */
     .soa-grid {
       display: grid;
@@ -1108,6 +1230,7 @@
       <nav class="header-nav" aria-label="Navegação principal">
         <a href="#cardapio" class="active">Em Oferta</a>
         <a href="#meus-pedidos">Meus Pedidos</a>
+        <a href="#gerenciar-estoque">Estoque</a>
         <a href="#painel-soa">Serviços SOA</a>
       </nav>
 
@@ -1207,6 +1330,47 @@
 
       <div class="orders-grid" id="orders-grid">
         <!-- Rendered via JS -->
+      </div>
+    </section>
+
+    <hr class="section-divider" id="gerenciar-estoque" />
+
+    <!-- Stock & Product Management Section -->
+    <section aria-labelledby="stock-heading">
+      <div class="section-top">
+        <h2 class="section-heading" id="stock-heading">Produtos & Estoque</h2>
+      </div>
+
+      <div class="manage-grid">
+        <div class="manage-card">
+          <h3>Adicionar Produto</h3>
+          <form class="manage-form" id="add-product-form">
+            <label class="manage-field">
+              Nome do produto
+              <input type="text" id="new-prod-name" placeholder="Ex.: Batata Frita" required />
+            </label>
+            <div class="manage-row">
+              <label class="manage-field">
+                Preço (R$)
+                <input type="number" id="new-prod-price" step="0.01" min="0" placeholder="18.50" required />
+              </label>
+              <label class="manage-field">
+                Quantidade inicial
+                <input type="number" id="new-prod-qty" step="1" min="0" value="10" required />
+              </label>
+            </div>
+            <button type="submit" class="btn-primary-pill" id="add-product-btn" style="justify-content: center;">
+              + Adicionar Produto
+            </button>
+          </form>
+        </div>
+
+        <div class="manage-card">
+          <h3>Gerenciar Estoque</h3>
+          <div class="stock-list" id="stock-list">
+            <div style="color: var(--muted); font-size: 0.85rem;">Carregando produtos...</div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1380,6 +1544,7 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         state.products = await res.json();
         renderProducts();
+        renderStockManager();
       } catch (err) {
         console.error(err);
         document.getElementById('products-count').textContent = '';
@@ -1804,6 +1969,113 @@
         });
       });
     }
+
+    /* ========== STOCK & PRODUCT MANAGEMENT ========== */
+    function renderStockManager() {
+      const list = document.getElementById('stock-list');
+      if (!state.products || state.products.length === 0) {
+        list.innerHTML = '<div style="color: var(--muted); font-size: 0.85rem;">Nenhum produto cadastrado.</div>';
+        return;
+      }
+
+      list.innerHTML = state.products.map(p => {
+        const emoji = getProductVisual(p).emoji;
+        return `
+          <div class="stock-row">
+            <div class="stock-info">
+              <span class="stock-name">${emoji} ${escapeHtml(p.nome)}</span>
+              <span class="stock-price">${formatBRL(p.preco)}</span>
+            </div>
+            <div class="stock-actions">
+              <input
+                type="number"
+                min="0"
+                step="1"
+                class="stock-input"
+                id="stock-qty-${p.id}"
+                value="${p.quantidade}"
+                aria-label="Quantidade de ${escapeHtml(p.nome)}"
+              />
+              <button class="status-save-btn" data-stock-save="${p.id}">Salvar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-stock-save]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.stockSave;
+          const input = document.getElementById(`stock-qty-${id}`);
+          const quantidade = Number(input.value);
+
+          if (!Number.isInteger(quantidade) || quantidade < 0) {
+            showToast('error', 'Informe uma quantidade inteira maior ou igual a 0.');
+            return;
+          }
+
+          btn.disabled = true;
+          btn.textContent = '...';
+          try {
+            const res = await fetch(`${ORDER_API}/produtos/${id}/estoque`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ quantidade })
+            });
+            if (!res.ok) {
+              const data = await res.json().catch(() => ({}));
+              throw new Error(data.erro || `HTTP ${res.status}`);
+            }
+            showToast('success', 'Estoque atualizado!');
+            await loadProducts();
+          } catch (err) {
+            showToast('error', err.message || 'Erro ao atualizar estoque.');
+            btn.disabled = false;
+            btn.textContent = 'Salvar';
+          }
+        });
+      });
+    }
+
+    document.getElementById('add-product-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('new-prod-name');
+      const priceInput = document.getElementById('new-prod-price');
+      const qtyInput = document.getElementById('new-prod-qty');
+      const btn = document.getElementById('add-product-btn');
+
+      const nome = nameInput.value.trim();
+      const preco = Number(priceInput.value);
+      const quantidade = Number(qtyInput.value);
+
+      if (!nome || Number.isNaN(preco) || preco < 0 || !Number.isInteger(quantidade) || quantidade < 0) {
+        showToast('error', 'Preencha nome, preço (>= 0) e quantidade inteira (>= 0).');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+      try {
+        const res = await fetch(`${ORDER_API}/produtos`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nome, preco, quantidade })
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.erro || `HTTP ${res.status}`);
+        }
+        nameInput.value = '';
+        priceInput.value = '';
+        qtyInput.value = '10';
+        showToast('success', `Produto "${nome}" adicionado!`);
+        await loadProducts();
+      } catch (err) {
+        showToast('error', err.message || 'Erro ao adicionar produto.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '+ Adicionar Produto';
+      }
+    });
 
     /* ========== DRAWER & EVENTS ========== */
     function openBag() {

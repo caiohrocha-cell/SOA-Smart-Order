@@ -39,6 +39,29 @@ public class OrderService {
         return client.listarProdutos();
     }
 
+    public Product criarProduto(String nome, BigDecimal preco, Integer quantidade) {
+        if (nome == null || nome.isBlank()) {
+            throw new IllegalArgumentException("Nome do produto é obrigatório");
+        }
+        if (preco == null || preco.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Preço inválido");
+        }
+        if (quantidade == null || quantidade < 0) {
+            throw new IllegalArgumentException("Quantidade inválida");
+        }
+        return client.criarProduto(nome.trim(), preco, quantidade);
+    }
+
+    public Product atualizarEstoque(Long productId, Integer quantidade) {
+        if (productId == null || productId <= 0) {
+            throw new IllegalArgumentException("Produto inválido");
+        }
+        if (quantidade == null || quantidade < 0) {
+            throw new IllegalArgumentException("Quantidade inválida");
+        }
+        return client.atualizarEstoque(productId, quantidade);
+    }
+
     @Transactional
     public Order criarPedido(Long productId, Integer quantidade) {
         if (productId == null || productId <= 0) {

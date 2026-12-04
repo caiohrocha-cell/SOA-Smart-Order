@@ -1,12 +1,15 @@
 package com.smartorder.client;
 
 import com.smartorder.model.Product;
+import com.smartorder.service.OrderService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -32,6 +35,34 @@ public class ServiceClient {
                 .uri(inventoryUrl + "/api/estoque")
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {});
+    }
+
+    public Product criarProduto(String nome, BigDecimal preco, Integer quantidade) {
+        try {
+            return client.post()
+                    .uri(inventoryUrl + "/api/estoque")
+                    .body(Map.of(
+                            "nome", nome,
+                            "preco", preco,
+                            "quantidade", quantidade
+                    ))
+                    .retrieve()
+                    .body(Product.class);
+        } catch (HttpClientErrorException e) {
+            throw translateInventoryError(e);
+        }
+    }
+
+    public Product atualizarEstoque(Long productId, Integer quantidade) {
+        try {
+            return client.put()
+                    .uri(inventoryUrl + "/api/estoque/" + productId)
+                    .body(Map.of("quantidade", quantidade))
+                    .retrieve()
+                    .body(Product.class);
+        } catch (HttpClientErrorException e) {
+            throw translateInventoryError(e);
+        }
     }
 
     public boolean reservarEstoque(
@@ -75,5 +106,24 @@ public class ServiceClient {
         } catch (Exception e) {
             System.err.println("Aviso: falha ao notificar notification-service: " + e.getMessage());
         }
+    }
+
+    private RuntimeException translateInventoryError(HttpClientErrorException e) {
+        String msg = e.getResponseBodyAsString();
+        try {
+            Map<String, Object> body = e.getResponseBodyAs(new ParameterizedTypeReference<>() {});
+            if (body != null && body.get("erro") != null) {
+                msg = String.valueOf(body.get("erro"));
+            }
+        } catch (Exception ignored) {
+        }
+
+        if (e.getStatusCode() == HttpStatus.NOT_FOUND) {
+            return new OrderService.NotFoundException(msg);
+        }
+        if (e.getStatusCode() == HttpStatus.CONFLICT) {
+            return new OrderService.InsufficientStockException(msg);
+        }
+        return new IllegalArgumentException(msg);
     }
 }

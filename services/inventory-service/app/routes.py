@@ -28,10 +28,70 @@ def get_inventory():
     return jsonify(inventory.get_all()), 200
 
 
+@inventory_bp.route("/api/estoque", methods=["POST"])
+def create_product():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"erro": "JSON inválido."}), 400
+
+    nome = data.get("nome")
+    preco = data.get("preco")
+    quantidade = data.get("quantidade", 0)
+
+    if not isinstance(nome, str) or not nome.strip():
+        return jsonify({"erro": "Nome do produto é obrigatório."}), 400
+
+    if (
+        isinstance(preco, bool)
+        or not isinstance(preco, (int, float))
+        or preco < 0
+    ):
+        return jsonify({"erro": "Preço inválido."}), 400
+
+    if (
+        isinstance(quantidade, bool)
+        or not isinstance(quantidade, int)
+        or quantidade < 0
+    ):
+        return jsonify({"erro": "Quantidade inválida."}), 400
+
+    product, conflict_msg = inventory.create_product(
+        nome.strip(),
+        round(float(preco), 2),
+        quantidade,
+    )
+
+    if conflict_msg:
+        return jsonify({"erro": conflict_msg}), 409
+
+    return jsonify(product), 201
+
+
 @inventory_bp.route("/api/estoque/<int:produto_id>", methods=["GET"])
 def get_product(produto_id):
     product = inventory.get_product(produto_id)
 
+    if product is None:
+        return jsonify({"erro": "Produto não encontrado."}), 404
+
+    return jsonify(product), 200
+
+
+@inventory_bp.route("/api/estoque/<int:produto_id>", methods=["PATCH", "PUT"])
+def update_stock(produto_id):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"erro": "JSON inválido."}), 400
+
+    quantidade = data.get("quantidade")
+    if (
+        isinstance(quantidade, bool)
+        or not isinstance(quantidade, int)
+        or quantidade < 0
+    ):
+        return jsonify({"erro": "Quantidade inválida. Informe um inteiro >= 0."}), 400
+
+    product = inventory.update_quantity(produto_id, quantidade)
     if product is None:
         return jsonify({"erro": "Produto não encontrado."}), 404
 

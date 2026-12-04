@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import psycopg2
 from psycopg2.extras import RealDictCursor
 from app.db import get_connection
 
@@ -36,6 +37,50 @@ class Inventory:
                     WHERE id = %s
                     """,
                     (product_id,),
+                )
+                row = cur.fetchone()
+                return self._serialize_product(row) if row else None
+
+    def create_product(self, nome, preco, quantidade):
+        try:
+            with get_connection() as conn:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO inventory.products (nome, preco, quantidade)
+                        VALUES (%s, %s, %s)
+                        RETURNING id, nome, preco, quantidade
+                        """,
+                        (nome, preco, quantidade),
+                    )
+                    row = cur.fetchone()
+                    return self._serialize_product(row), None
+        except psycopg2.errors.UniqueViolation:
+            return None, f"Já existe um produto com o nome '{nome}'."
+
+    def update_quantity(self, product_id, quantidade):
+        with get_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(
+                    """
+                    SELECT id
+                    FROM inventory.products
+                    WHERE id = %s
+                    FOR UPDATE
+                    """,
+                    (product_id,),
+                )
+                if cur.fetchone() is None:
+                    return None
+
+                cur.execute(
+                    """
+                    UPDATE inventory.products
+                    SET quantidade = %s
+                    WHERE id = %s
+                    RETURNING id, nome, preco, quantidade
+                    """,
+                    (quantidade, product_id),
                 )
                 row = cur.fetchone()
                 return self._serialize_product(row) if row else None
