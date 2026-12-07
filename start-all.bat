@@ -11,10 +11,10 @@ echo ==================================================
 echo.
 
 REM ==================================================
-REM 1. LOCALIZAR E VALIDAR JDK 17+
+REM 1. LOCALIZAR E VALIDAR JDK 21+
 REM ==================================================
 
-echo [1/6] Procurando JDK 17 ou superior...
+echo [1/6] Procurando JDK 21 ou superior...
 
 set "CONFIGURED_JAVA_HOME=%JAVA_HOME%"
 set "JAVA_HOME="
@@ -51,8 +51,8 @@ if not defined JAVA_HOME (
 
 if not defined JAVA_HOME (
     echo.
-    echo ERRO: JDK 17 ou superior nao encontrado.
-    echo Instale um JDK 17 ou superior e tente novamente.
+    echo ERRO: JDK 21 ou superior nao encontrado.
+    echo Instale um JDK 21 ou superior e tente novamente.
     echo.
     pause
     exit /b 1
@@ -353,7 +353,7 @@ for /f "tokens=1,2 delims=." %%A in ("%JAVA_VERSION%") do (
 
 if not defined JAVA_MAJOR exit /b
 
-if !JAVA_MAJOR! GEQ 17 (
+if !JAVA_MAJOR! GEQ 21 (
     set "JAVA_HOME=%~1"
 )
 
